@@ -1,17 +1,33 @@
+"""Student Registration Form - modern Tkinter UI (Excel edition).
+
+The Excel storage logic and admin login are unchanged; only the interface is
+restyled with the shared light theme in ``modern_ui.py``.
+"""
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 import tkinter as tk
 from tkinter import ttk, filedialog
 from tkinter.messagebox import showwarning, showinfo, showerror
 from PIL import Image, ImageTk
 import openpyxl
-import os
 
+import modern_ui as ui
+from course_data import COURSE_SUBJECT
+
+# --------------------------------------------------------------- workbook ---
 file_path = r"C:\Users\johnc\Documents\Student Registration Form.xlsx"
 if not os.path.exists(file_path):
     workbook = openpyxl.Workbook()
     sheet = workbook.active
-    headers = ["Student Number", "Student Name", "Father Name", "Mother Name", "Date of Birth", "Mobile Number",
-               "Email Address", "Password", "Gender", "Course-Subject", "Photo", "Address"]
-    sheet.append(headers)
+    sheet.append([
+        "Student Number", "Student Name", "Father Name", "Mother Name",
+        "Date of Birth", "Mobile Number", "Email Address", "Password", "Gender",
+        "Course-Subject", "Photo", "Address",
+    ])
     workbook.save(file_path)
 
 workbook = openpyxl.load_workbook(file_path)
@@ -20,44 +36,78 @@ sheet = workbook.active
 ADMIN_USERNAME = "admin"
 ADMIN_PASSWORD = "12345"
 
+# ------------------------------------------------------------------ window --
 root = tk.Tk()
 root.title("Student Registration Form")
-root.geometry("400x400")
+root.geometry("460x520")
 root.resizable(False, False)
+ui.setup(root)
 
-login_frame = tk.Frame(root)
-login_frame.pack(pady=50)
+# -------------------------------------------------------------- login card --
+login_frame = tk.Frame(root, bg=ui.BG)
+login_frame.pack(fill="both", expand=True)
 
-tk.Label(login_frame, text="ADMIN LOGIN", font=("Times New Roman", 18)).pack(pady=10)
-tk.Label(login_frame, text="Username", font=("Times New Roman", 12)).pack()
-username_entry = tk.Entry(login_frame, font=("Times New Roman", 12), width=15)
-username_entry.pack()
-tk.Label(login_frame, text="Password:", font=("Times New Roman", 12)).pack()
-password_frame = tk.Frame(login_frame)
-password_frame.pack()
-password_entry = tk.Entry(password_frame, font=("Times New Roman", 12), show="*", width=10)
-password_entry.pack(side="left")
+login_card = ui.card(login_frame)
+login_card.pack(padx=28, pady=42, fill="both", expand=True)
+
+badge = tk.Label(
+    login_card, text="SR", font=ui.FONT_BADGE, bg=ui.PRIMARY,
+    fg="#FFFFFF", width=3, height=2,
+)
+badge.pack(pady=(30, 12))
+tk.Label(login_card, text="Admin Login", font=ui.FONT_HEADING, bg=ui.CARD, fg=ui.TEXT).pack()
+tk.Label(
+    login_card,
+    text="Sign in to manage student records",
+    font=ui.FONT_SMALL,
+    bg=ui.CARD,
+    fg=ui.MUTED,
+).pack(pady=(2, 22))
+
+login_fields = tk.Frame(login_card, bg=ui.CARD)
+login_fields.pack(fill="x", padx=28)
+
+tk.Label(
+    login_fields, text="Username", font=ui.FONT_LABEL, bg=ui.CARD, fg=ui.TEXT, anchor="w"
+).pack(fill="x")
+username_entry = ui.entry(login_fields, width=26)
+ui.add_placeholder(username_entry, "admin")
+username_entry.pack(pady=(4, 14))
+
+tk.Label(
+    login_fields, text="Password", font=ui.FONT_LABEL, bg=ui.CARD, fg=ui.TEXT, anchor="w"
+).pack(fill="x")
+password_frame = tk.Frame(login_fields, bg=ui.CARD)
+password_frame.pack(fill="x")
+password_entry = ui.entry(password_frame, width=20, show="*")
+password_entry.pack(side="left", pady=(4, 0))
+password_entry.focus()
+
+
 def toggle_password():
-    if password_entry.cget('show') == "":
-        password_entry.config(show="*")
-        show_btn.config(text="Show")
-    else:
+    if password_entry.cget("show") == "*":
         password_entry.config(show="")
         show_btn.config(text="Hide")
-show_btn = tk.Button(password_frame, text="Show", command=toggle_password)
-show_btn.pack(side="left", padx=5)
+    else:
+        password_entry.config(show="*")
+        show_btn.config(text="Show")
 
-def open_dashboard():
-    login_frame.pack_forget()
-    root.geometry("1150x700")
-    root.title("Student Registration Form")
-    root.resizable(True, True)
-    main_frame.pack(fill="both", expand=1)
+
+show_btn = ui.button(
+    password_frame,
+    "Show",
+    toggle_password,
+    variant="secondary",
+    width=7,
+    tip="Toggle password visibility",
+)
+show_btn.pack(side="left", padx=(6, 0), pady=(4, 0))
+
 
 def login():
-    user = username_entry.get()
+    user = ui.text(username_entry)
     pwd = password_entry.get()
-    if user == "" or pwd == "":
+    if not user or not pwd:
         showwarning("Missing", "Please fill all fields")
         return
     if user == ADMIN_USERNAME and pwd == ADMIN_PASSWORD:
@@ -66,114 +116,130 @@ def login():
     else:
         showerror("Error", "Invalid Username or Password")
 
-tk.Button(login_frame, text="Login", font=("Arial", 12), width=10, command=login).pack(pady=15)
 
-main_frame = tk.Frame(root)
-main_frame.pack_forget()
+ui.button(
+    login_card,
+    "Login",
+    login,
+    variant="primary",
+    width=18,
+    tip="Sign in with your admin credentials",
+).pack(pady=(22, 8))
+tk.Label(
+    login_card,
+    text="Authorized staff only",
+    font=ui.FONT_SMALL,
+    bg=ui.CARD,
+    fg=ui.MUTED,
+).pack(pady=(0, 20))
+password_entry.bind("<Return>", lambda event: login())
 
-left_frame = tk.Frame(main_frame)
-left_frame.pack(side="left", fill="both", expand=1)
-right_frame = tk.Frame(main_frame, width=420)
-right_frame.pack(side="right", fill="y")
-canvas = tk.Canvas(left_frame)
-canvas.pack(side="left", fill="both", expand=1)
-vertical_scrollbar = ttk.Scrollbar(left_frame, orient="vertical", command=canvas.yview)
-vertical_scrollbar.pack(side="right", fill="y")
-canvas.configure(yscrollcommand=vertical_scrollbar.set)
-scrollbar_frame = tk.Frame(canvas)
-canvas.create_window((0, 0), window=scrollbar_frame, anchor="nw")
-def on_configure(e):
-    canvas.configure(scrollregion=canvas.bbox("all"))
-scrollbar_frame.bind("<Configure>", on_configure)
+# -------------------------------------------------------------- dashboard --
+dashboard = tk.Frame(root, bg=ui.BG)
+dashboard.pack_forget()
 
-Title = tk.Frame(scrollbar_frame)
-Title.pack()
-tk.Label(Title, text="Student Registration Form", font=("Times New Roman", 15, "bold")).pack(side="top", pady=5, padx=10)
 
-def add_placeholder(entry, placeholder):
-    entry.insert(0, placeholder)
-    entry.config(fg="gray")
-    def on_focus_in(event):
-        if entry.get() == placeholder:
-            entry.delete(0, tk.END)
-            entry.config(fg="black")
-    def on_focus_out(event):
-        if entry.get().strip() == "":
-            entry.delete(0, tk.END)
-            entry.insert(0, placeholder)
-            entry.config(fg="gray")
-    entry.bind("<FocusIn>", on_focus_in)
-    entry.bind("<FocusOut>", on_focus_out)
+def open_dashboard():
+    login_frame.pack_forget()
+    root.title("Student Registration Form")
+    root.geometry("1280x760")
+    root.minsize(1080, 680)
+    root.resizable(True, True)
+    dashboard.pack(fill="both", expand=True)
+    set_status("Signed in. Ready to manage records.", "success")
+    load_treeview()
+
+
+ui.header(
+    dashboard,
+    "Student Registration",
+    "Add, review and manage student records in one clean workspace",
+)
+
+workspace = tk.Frame(dashboard, bg=ui.BG)
+workspace.pack(fill="both", expand=True, padx=18)
+
+left_column = tk.Frame(workspace, bg=ui.BG)
+left_column.pack(side="left", fill="both", expand=True, padx=(0, 12))
+right_column = tk.Frame(workspace, bg=ui.BG, width=560)
+right_column.pack(side="right", fill="both")
+right_column.pack_propagate(False)
+
+_, form_inner = ui.scroll_area(left_column)
+form_card = ui.card(form_inner)
+form_card.pack(fill="x", padx=2, pady=2)
+
+tk.Label(
+    form_card, text="Student Details", font=ui.FONT_TITLE, bg=ui.CARD, fg=ui.TEXT
+).pack(anchor="w", padx=16, pady=(16, 2))
+tk.Label(
+    form_card,
+    text="Fill in the fields below, then choose a course and its subjects.",
+    font=ui.FONT_SMALL,
+    bg=ui.CARD,
+    fg=ui.MUTED,
+).pack(anchor="w", padx=16)
+
 
 def validate_input(new_value):
     return new_value.isdigit() or new_value == ""
-vcmd = (scrollbar_frame.register(validate_input), "%P")
 
-Number_frame = tk.Frame(scrollbar_frame)
-Number_frame.pack(pady=5, fill="x", padx=10)
-tk.Label(Number_frame, text="Student Number: ", font=("Times New Roman", 12)).pack(side="left", padx=5)
-Number_entry = tk.Entry(Number_frame, validate="key", width=40, validatecommand=vcmd)
-Number_entry.pack(side="left", padx=5)
 
-Name_frame = tk.Frame(scrollbar_frame)
-Name_frame.pack(pady=5, fill="x", padx=10)
-tk.Label(Name_frame, text="Student Name: ", font=("Times New Roman", 12)).pack(side="left", padx=5)
-Name_entry_1 = tk.Entry(Name_frame, width=18)
-add_placeholder(Name_entry_1, "First Name")
-Name_entry_1.pack(side="left", padx=5)
-Name_entry_2 = tk.Entry(Name_frame, width=18)
-add_placeholder(Name_entry_2, "Last Name")
-Name_entry_2.pack(side="left", padx=5)
+vcmd = (form_card.register(validate_input), "%P")
+placeholders = []
 
-Father_Name_Frame = tk.Frame(scrollbar_frame)
-Father_Name_Frame.pack(pady=5, fill="x", padx=10)
-tk.Label(Father_Name_Frame, text="Father Name: ", font=("Times New Roman", 12)).pack(side="left", padx=5)
-Father_entry = tk.Entry(Father_Name_Frame, width=50)
-Father_entry.pack(side="left", padx=5)
 
-Mother_Name_Frame = tk.Frame(scrollbar_frame)
-Mother_Name_Frame.pack(pady=5, fill="x", padx=10)
-tk.Label(Mother_Name_Frame, text="Mother Name:", font=("Times New Roman", 12)).pack(side="left", padx=5)
-Mother_entry = tk.Entry(Mother_Name_Frame, width=50)
-Mother_entry.pack(side="left", padx=5)
+def placeholder(entry, text):
+    ui.add_placeholder(entry, text)
+    placeholders.append((entry, text))
+    return entry
 
-DOB_Frame = tk.Frame(scrollbar_frame)
-DOB_Frame.pack(pady=5, fill="x", padx=10)
-tk.Label(DOB_Frame, text="Date of Birth: ", font=("Times New Roman", 12)).pack(side="left", padx=5)
-Day_entry = tk.Entry(DOB_Frame, width=6)
-add_placeholder(Day_entry, "Day")
-Day_entry.pack(side="left", padx=5)
-Month_entry = tk.Entry(DOB_Frame, width=8)
-add_placeholder(Month_entry, "Month")
-Month_entry.pack(side="left", padx=5)
-Year_entry = tk.Entry(DOB_Frame, width=10)
-add_placeholder(Year_entry, "Year")
-Year_entry.pack(side="left", padx=5)
-tk.Label(DOB_Frame, text="(DD/MM/YY)", font=("Times New Roman", 10, "italic")).pack(side="left", padx=5)
 
-vcmd_1 = (scrollbar_frame.register(validate_input), "%P")
+ui.section(form_card, "Student information")
 
-Phone_Frame = tk.Frame(scrollbar_frame)
-Phone_Frame.pack(padx=10, fill="x", pady=5)
-tk.Label(Phone_Frame, text="Contant Number: ", font=("Times New Roman", 12)).pack(side="left", padx=5)
-Code_entry = tk.Entry(Phone_Frame, width=6)
-add_placeholder(Code_entry, "+63")
-Code_entry.pack(side="left", padx=5)
-Phone_entry = tk.Entry(Phone_Frame, width=30, validate="key", validatecommand=vcmd_1)
-Phone_entry.pack(side="left", padx=5)
+row = ui.form_row(form_card, "Student Number")
+Number_entry = ui.add(row, ui.entry(row, width=24, validate="key", validatecommand=vcmd))
+placeholder(Number_entry, "e.g. 2024001")
+ui.tooltip(Number_entry, "Numeric student ID used to identify each record.")
 
-Email_Frame = tk.Frame(scrollbar_frame)
-Email_Frame.pack(padx=10, fill="x", pady=5)
-tk.Label(Email_Frame, text="Email Address: ", font=("Times New Roman", 12)).pack(side="left", padx=5)
-Email_entry = tk.Entry(Email_Frame, width=50)
-Email_entry.pack(side="left", padx=5)
-add_placeholder(Email_entry, "Helloworld123@gmail.com")
+row = ui.form_row(form_card, "Student Name")
+Name_entry_1 = ui.add(row, ui.entry(row, width=18))
+placeholder(Name_entry_1, "First Name")
+Name_entry_2 = ui.add(row, ui.entry(row, width=18))
+placeholder(Name_entry_2, "Last Name")
 
-Password_Frame = tk.Frame(scrollbar_frame)
-Password_Frame.pack(padx=10, pady=5, fill="x")
-tk.Label(Password_Frame, text="Password: ", font=("Times New Roman", 12)).pack(side="left", padx=5)
-Password_entry = tk.Entry(Password_Frame, width=40, show="*")
-Password_entry.pack(side="left", padx=5)
+row = ui.form_row(form_card, "Father Name")
+Father_entry = ui.add(row, ui.entry(row, width=34))
+
+row = ui.form_row(form_card, "Mother Name")
+Mother_entry = ui.add(row, ui.entry(row, width=34))
+
+row = ui.form_row(form_card, "Date of Birth")
+Day_entry = ui.add(row, ui.entry(row, width=5))
+placeholder(Day_entry, "Day")
+Month_entry = ui.add(row, ui.entry(row, width=7))
+placeholder(Month_entry, "Month")
+Year_entry = ui.add(row, ui.entry(row, width=9))
+placeholder(Year_entry, "Year")
+ui.add(
+    row,
+    tk.Label(row, text="(DD/MM/YY)", font=("Segoe UI", 9, "italic"), bg=ui.CARD, fg=ui.MUTED),
+)
+
+row = ui.form_row(form_card, "Contact Number")
+Code_entry = ui.add(row, ui.entry(row, width=7))
+placeholder(Code_entry, "+63")
+Phone_entry = ui.add(row, ui.entry(row, width=20, validate="key", validatecommand=vcmd))
+placeholder(Phone_entry, "9123456789")
+
+row = ui.form_row(form_card, "Email Address")
+Email_entry = ui.add(row, ui.entry(row, width=34))
+placeholder(Email_entry, "student@example.com")
+
+row = ui.form_row(form_card, "Password")
+Password_entry = ui.add(row, ui.entry(row, width=28, show="*"))
+
+
 def Button_password():
     if Password_entry.cget("show") == "*":
         Password_entry.config(show="")
@@ -181,47 +247,35 @@ def Button_password():
     else:
         Password_entry.config(show="*")
         Password_Button.config(text="Show")
-Password_Button = tk.Button(Password_Frame, text="Show", command=Button_password)
-Password_Button.pack(side="left", padx=5)
 
-Gender_Frame = tk.Frame(scrollbar_frame)
-Gender_Frame.pack(padx=10, pady=5, fill="x")
-Selected_option = tk.StringVar()
-Selected_option.set("Male")
-tk.Label(Gender_Frame, text="Gender: ", font=("Times New Roman", 12)).pack(side="left", padx=5)
-tk.Radiobutton(Gender_Frame, text="Male", value="Male", variable=Selected_option).pack(side="left", padx=10)
-tk.Radiobutton(Gender_Frame, text="Female", value="Female", variable=Selected_option).pack(side="left", padx=10)
 
-Course_Frame = tk.Frame(scrollbar_frame)
-Course_Frame.pack(padx=10, fill="x", pady=5)
-tk.Label(Course_Frame, text="Course: ", font=("Times New Roman", 12)).pack(side="left", padx=5)
+Password_Button = ui.add(
+    row,
+    ui.button(
+        row, "Show", Button_password, variant="secondary", width=7,
+        tip="Toggle password visibility",
+    ),
+)
 
+ui.section(form_card, "Personal details")
+row = ui.form_row(form_card, "Gender")
+Selected_option = tk.StringVar(value="Male")
+ttk.Radiobutton(
+    row, text="Male", value="Male", variable=Selected_option, style="Modern.TRadiobutton"
+).pack(side="left", padx=(0, 16))
+ttk.Radiobutton(
+    row, text="Female", value="Female", variable=Selected_option, style="Modern.TRadiobutton"
+).pack(side="left")
+
+ui.section(form_card, "Academic information")
+row = ui.form_row(form_card, "Course")
 IT_var = tk.IntVar()
 CS_var = tk.IntVar()
 COE_var = tk.IntVar()
 ELE_var = tk.IntVar()
 all_var = (IT_var, CS_var, COE_var, ELE_var)
-all_course = ['IT', 'CS', 'COE', 'ELE']
+all_course = ["IT", "CS", "COE", "ELE"]
 
-Course_Subject = { 
-    "IT": { "1st Year":['Fundemental Concept of Mathmatics', 'English Plus', 'Computer Programming 1','NSTP 1','Purposive Communication','Art Appreciation', 'Science, Technology, and Society', 'Ethics', 'General Elective', 'Introduction to Computing', 'Self Testing Activities', 'Computer Programming 2','NSTP 2', 'Discrete Mathematics', 'Understanding the Self', 'Readings in Philippines History', 'The Contemporary World', 'Intro to Human & Computer Interaction', 'Rhythmic Activities'], 
-            "2nd Year":['Data Structures & Algorithms', 'General Elective 2 (The Entrepreneurial Mind)', 'General Elective 3 (Philippine Popular Culture)', 'Elective 1 (Object Oriented Programming)', 'Games and Sport', 'Elective 2 (Platform Technologies)', 'Mathematics in the Modern World', 'Rizal Life and Works', 'Information Management 1', 'Integrative Programming and Technologies', 'Networking 1', 'Recreational Activities', 'Quantitative Methods (Incl. Modeling & Simulation)'], 
-            "3rd Year":['Advanced Database System', 'Networking 2', 'System Integration and Architecture 1', 'Elective 3 (Wed System and Technologies)', 'Applications Development and Emerging Technologies','Information Assurance and Security 1', 'System Administrations adn Maintenance', 'Social and Professional Issues'],
-            "4th Year":['Information Assurance and Security 2', 'Capstone Project 1', 'Practicum', 'Elective 4 (System Integration & Architecture 2)', ' Capstone Project 2'], }, 
-    "CS": { "1st Year":['Fundemental Concept of Mathmatics', 'English Plus', 'Computer Programming 1','NSTP 1','Purposive Communication','Art Appreciation', 'Science, Technology, and Society', 'Ethics', 'General Elective', 'Introduction to Computing', 'Self Testing Activities', 'NSTP2','Computer Programming 2 (Intermediate Programming)', 'Discrete Structure 1', 'Understanding the Self', 'Readings in Philippine History', 'The Contemporary World', 'Intro to Human & Computer Interaction', 'Rhythmic Activities'], 
-           "2nd Year":['Algorithms & Complexity', ' Discrete Structures 2', 'Data Structure & Algorithms', 'General Elective 2 (The Entrepreneurial Mind)', 'General Elective 3 (Philippine Popular Culture)', 'Object Oriented Programming', 'Games and Sport', 'Mathematics in the Modern World', 'Rizal Life and Works', 'Information Management 1', 'Math Elective (Calculus 1)', ' Recreational Activities'], 
-           "3rd Year":['Application Development and Emerging Technologies', 'Architecture and Organization', ' CS Elective 1 (Graphics & Visual Computin', 'Automation Theory And Formal Languages', 'Information Assurance And Security', 'CS Elective 2 (Parallel & Distributed Computing)', 'CS Elective( Intelligent Systems)', 'Programming Languages', ' Opearting Systems', 'Social Issues and Professional Practice 1', 'Software Enginerring 1'],
-            "4th Year":['Practicum', 'Thesis 1', ' Software Engineering 2', 'Thesis 2', 'Network and Communications'], }, 
-    "COE": { "1st Year":['Fundemental Concept of Mathmatics', 'English Plus', 'Calculus 1', 'Computer Engineering as a Discipline', 'Chemistry for Engineers', 'Understanding the Self', 'Science, Technology, and Society', 'Mathematics in the Modern World', 'Programming Logic and Design', 'Self Testing Activities', 'NSTP1', 'Calculus 2', ' Physiscs for Engineers', 'Object Oriented Programming', 'Readings in Philippine History', 'Enginnering Data Analysis', 'Discrete Mathematics', 'Rhthmis Activities', 'NSTP2'], 
-            "2nd Year":['Differential Equations', 'Art Appreciation', 'Data Structure and Algorithms', 'Engineering Economics', 'Fundemental of Electrical Circuits', 'General Elective (Living in the IT Era)', 'Computer Aided Drafting', 'Games and Sport', 'Numerical Methods', 'Software Design', 'Purposive Communication', 'Fundemental of Electronics Circuits', 'Rizal Life and Works', 'The Contemporary World', ' Recreational Activities'], 
-            "3rd Year":['Logic Circuits and Designs', 'Operating Systems', 'Data and Digital Communications', 'Introduction to HDL', 'Feedback and Control System', 'Fundemental of Mixed Signals and Sensors', ' Computer Engineering Drafting and Design', 'Cognate/Elective Course 1', 'Basic Occupitional Health and Safety', ' Computer Networks and Security', 'Microprocessor', 'Methods of Research', 'Technoprenership', 'Ethics', 'CpE Laws and Professional Practice', 'Cognate/Elecive Course 2'],
-            "4th Year":['Embedded Systems', 'Computer Architecture and Organization', 'Emerging Technologies in CpE', 'Cpe Practice and Design 1', 'Digital Signal Processing', 'General Elecctive 2 ( The Entrepreneural Mind)', 'Cognate/Elective Course 3', 'CpE Practice and Design 2', 'Seminars and Fieldtrips', ' On the Job Training(240 hrs)', ' General Elective 3 (Philippines Popular Culture)'], },
-    "ELE": { "1st Year":['Fundemental Concept of Mathmatics', 'English Plus', 'Calculus 1','NSTP 1', 'Engineering Data Analysis','Chemistry for Engineers','Understanding the Self','Mathematics for the Modern World', 'Science, Technology, and Society', 'Ethics', 'Self Testing Activities', 'Calculus 2', 'Computer Programming', 'NSTP2', 'Physics for Engineers 1', 'Physics for Engineers 2', 'Readings in Philippine History', 'Material Science and Engineering', 'Rhythimic Activities'], 
-            "2nd Year":['Computer Aided Drafting', 'Circuits 1', 'Differential Equations', 'ECE Laws, Contracts, Ethics, Standard & Safety', 'Art Appreciation', 'General Elective (Living in the IT Era)', 'Games and Sports', 'Advanced Engineering Mathematics For ECE', 'Circuits 2', 'Electronics 2: Electronis Circuit Analysis and Design', 'Electromagnetics', 'Rizal Life and Works', 'Recreational Activities', 'Communication 1 : Principles of Communications System'], 
-            "3rd Year":['Electronics 3: Electronics Systems and Design', 'Contemporary World', 'Purposive Communication', 'Ethics', 'Digital Electronics 1: Logic Circuit & Switching Theory', 'Communication 2: Modulation and Coding Techniques',' Signals, Spectra & Signal Processing', 'Communication 3: Transmission Media & Antenna System & Design', 'Communication 4: Data Communication', 'Feedback and Control System', 'General Elective 2 (The Entrepreneural Mind)', 'Digital Electronics 2: Microprocessor & Microcontroller System & Design', 'Technopreneuship'], 
-            "4th Year":['Design 1/Capstone Project 1', 'ECE Elective 1: Advanced Communication System & Design(Wireless)', 'Environmental Science and Engineering', 'ECE Elective: Robotics Technology', 'General Elective 3 (Philippine Popular Culture)', 'Methods of Research', 'Comprehensive Class','Design 2/Capstone Project 2', 'ECE Elective 2: Advanced Networking', 'On the Job Training (240 hrs)', 'Seminars and Fieldtrips'],
-              }
-         }
 
 def check_selected(selected_var):
     for var in all_var:
@@ -229,8 +283,34 @@ def check_selected(selected_var):
             var.set(0)
     update_combobox()
 
+
+for var, course_name in zip(all_var, all_course):
+    ttk.Checkbutton(
+        row, text=course_name, variable=var,
+        command=lambda v=var: check_selected(v), style="Modern.TCheckbutton",
+    ).pack(side="left", padx=(0, 14))
+
+row = ui.form_row(form_card, "Year Level")
+Box = ttk.Combobox(row, width=28, height=20, state="readonly", style="Modern.TCombobox")
+Box.set("Select year level")
+ui.add(row, Box)
+ui.tooltip(Box, "Pick the year level to load its subjects below.")
+
+row = ui.form_row(form_card, "Subjects")
+list_frame = tk.Frame(row, bg=ui.CARD)
+ui.add(row, list_frame)
+Listbox = ui.listbox(list_frame, height=7, width=46)
+Listbox.pack(side="left")
+subject_scrollbar = ttk.Scrollbar(
+    list_frame, orient="vertical", command=Listbox.yview, style="Modern.Vertical.TScrollbar"
+)
+subject_scrollbar.pack(side="right", fill="y")
+Listbox.config(yscrollcommand=subject_scrollbar.set)
+ui.tooltip(Listbox, "Ctrl-click to select several subjects.")
+
+
 def update_combobox():
-    Box.set("-------------Year Level-------------")
+    Box.set("Select year level")
     Listbox.delete(0, tk.END)
     selected_course = ""
     for var, course_name in zip(all_var, all_course):
@@ -240,241 +320,279 @@ def update_combobox():
     if selected_course == "":
         Box["values"] = []
         return
-    Box["values"] = [f"{selected_course}-1st Year", f"{selected_course}-2nd Year",
-                     f"{selected_course}-3rd Year", f"{selected_course}-4th Year"]
+    Box["values"] = [
+        f"{selected_course}-{year}"
+        for year in ("1st Year", "2nd Year", "3rd Year", "4th Year")
+    ]
 
-for var, course_name in zip(all_var, all_course):
-    tk.Checkbutton(Course_Frame, text=course_name, variable=var, command=lambda v=var: check_selected(v)).pack(side="left", padx=8)
-
-Subject_frame = tk.Frame(scrollbar_frame)
-Subject_frame.pack(fill="x", padx=10, pady=5)
-tk.Label(Subject_frame, text="Year Level:", font=("Times New Roman", 12)).pack(side="left", padx=5)
-Box = ttk.Combobox(Subject_frame, width=30, state="readonly")
-Box.set("-------------Year Level-------------")
-Box.pack(side="left", padx=5)
-Listbox_Frame = tk.Frame(scrollbar_frame)
-Listbox_Frame.pack(fill="x", pady=5, padx=10)
-tk.Label(Listbox_Frame, text="List of Subject: ", font=("Times New Roman", 12)).pack(side="left", padx=5)
-Listbox = tk.Listbox(Listbox_Frame, height=8, width=50, selectmode="multiple")
-Listbox.pack(side="left", padx=5)
 
 def show_subjects(event):
     Listbox.delete(0, tk.END)
     val = Box.get()
-    if val == "-------------Year Level-------------":
+    if val in ("", "Select year level"):
         return
-    course, year = val.split("-")
-    subjects = Course_Subject[course][year]
-    for sub in subjects:
-        Listbox.insert(tk.END, sub)
+    course, year = val.split("-", 1)
+    for subject in COURSE_SUBJECT.get(course, {}).get(year, []):
+        Listbox.insert(tk.END, subject)
+
+
 Box.bind("<<ComboboxSelected>>", show_subjects)
 
+ui.section(form_card, "Photo and address")
+row = ui.form_row(form_card, "Student Photo")
+preview_box = tk.Frame(
+    row, bg=ui.PRIMARY_SOFT, width=76, height=76,
+    highlightthickness=1, highlightbackground=ui.BORDER,
+)
+preview_box.pack_propagate(False)
+Photo_label_preview = tk.Label(
+    preview_box, text="No photo", font=ui.FONT_SMALL, bg=ui.PRIMARY_SOFT, fg=ui.MUTED
+)
+Photo_label_preview.pack(fill="both", expand=True)
+ui.add(row, preview_box)
 Photo_var = tk.StringVar()
+
+
 def open_file():
-    filepath = filedialog.askopenfilename(title="Select Student Photo", filetypes=[("Image Files", "*.png;*.jpg;*.jpeg;*.gif")])
+    filepath = filedialog.askopenfilename(
+        title="Select Student Photo",
+        filetypes=[("Image Files", "*.png;*.jpg;*.jpeg;*.gif")],
+    )
     if filepath:
         Photo_var.set(filepath)
-        File_label.config(text=os.path.basename(filepath))
+        File_label.config(text=os.path.basename(filepath), fg=ui.TEXT)
         img = Image.open(filepath)
-        img = img.resize((100, 100))
-        Photo_img = ImageTk.PhotoImage(img)
-        Photo_label_preview.image = Photo_img
-        Photo_label_preview.config(image=Photo_img)
+        img = img.resize((72, 72))
+        photo_img = ImageTk.PhotoImage(img)
+        Photo_label_preview.image = photo_img
+        Photo_label_preview.config(image=photo_img, text="")
     else:
         Photo_var.set("")
-        File_label.config(text="No file Chosen")
-        Photo_label_preview.config(image="")
+        File_label.config(text="No file chosen", fg=ui.MUTED)
+        Photo_label_preview.config(image="", text="No photo")
 
-Studentphoto_frame = tk.Frame(scrollbar_frame)
-Studentphoto_frame.pack(fill="x", padx=10, pady=5)
-tk.Label(Studentphoto_frame, text="Student Photo:", font=("Times New Roman", 12)).pack(side="left", padx=5)
-Photo_label_preview = tk.Label(Studentphoto_frame)
-Photo_label_preview.pack(side="left", padx=5)
-tk.Button(Studentphoto_frame, text="Choose File", command=open_file).pack(side="left", padx=5)
-File_label = tk.Label(Studentphoto_frame, text="No file Chosen")
-File_label.pack(side="left", padx=5)
 
-Studentaddress_frame = tk.Frame(scrollbar_frame)
-Studentaddress_frame.pack(fill="x", padx=10, pady=5)
-tk.Label(Studentaddress_frame, text="Address", font=("Times New Roman", 12)).pack(side="left", padx=5)
-Studentaddress_entry = tk.Entry(Studentaddress_frame, width=40)
-Studentaddress_entry.pack(side="left", padx=5)
+ui.add(
+    row,
+    ui.button(
+        row, "Choose File", open_file, variant="secondary",
+        tip="Select a JPG, PNG or GIF photo of the student",
+    ),
+)
+File_label = tk.Label(row, text="No file chosen", font=ui.FONT_SMALL, bg=ui.CARD, fg=ui.MUTED)
+ui.add(row, File_label)
 
-Filter_Frame = tk.Frame(right_frame)
-Filter_Frame.pack(fill="x", padx=5, pady=5)
-tk.Label(Filter_Frame, text="Search:", font=("Times New Roman", 11)).pack(side="left", padx=5)
-Search_entry = tk.Entry(Filter_Frame, width=25)
-Search_entry.pack(side="left", padx=5)
+row = ui.form_row(form_card, "Address")
+Studentaddress_entry = ui.add(row, ui.entry(row, width=34))
 
-Tree_frame = tk.Frame(right_frame)
-Tree_frame.pack(fill="both", expand=1, padx=5, pady=5)
-Student_Tree = ttk.Treeview(Tree_frame, columns=("Student Number","Student Name","Father Name","Mother Name","Date of Birth","Mobile Number","Email Address","Password","Gender","Course-Subject","Address"), show="headings")
-for col in Student_Tree["columns"]:
-    Student_Tree.heading(col, text=col)
-    Student_Tree.column(col, width=120, anchor="center")
-Student_Tree.pack(fill="both", expand=1)
+action_row = ui.form_row(form_card, "Actions")
+
+# ------------------------------------------------------------ records card --
+records_card = ui.card(right_column)
+records_card.pack(fill="both", expand=True)
+tk.Label(
+    records_card, text="Student Records", font=ui.FONT_HEADING, bg=ui.CARD, fg=ui.TEXT
+).pack(anchor="w", padx=16, pady=(14, 0))
+tk.Label(
+    records_card,
+    text="Click any row to load it back into the form.",
+    font=ui.FONT_SMALL,
+    bg=ui.CARD,
+    fg=ui.MUTED,
+).pack(anchor="w", padx=16)
+
+search_row = tk.Frame(records_card, bg=ui.CARD)
+search_row.pack(fill="x", padx=16, pady=12)
+Search_entry = ui.search_field(search_row, "Search ID, name or course", 22)
+Search_entry.pack(side="left")
+def reset_search():
+    ui.fill(Search_entry, "")
+    Search_entry.event_generate("<FocusOut>")
+    load_treeview()
+
+
+ui.add(
+    search_row,
+    ui.button(
+        search_row, "Reset", reset_search,
+        variant="ghost", tip="Clear the search and show every record",
+    ),
+    padx=(6, 0),
+)
+
+COLUMNS = (
+    "StudentNumber", "StudentName", "FatherName", "MotherName", "DateOfBirth",
+    "MobileNumber", "EmailAddress", "Password", "Gender", "CourseSubject", "Address",
+)
+HEADINGS = (
+    "ID", "Name", "Father", "Mother", "DOB", "Mobile",
+    "Email", "Password", "Gender", "Course / Subjects", "Address",
+)
+WIDTHS = (90, 140, 120, 120, 90, 120, 170, 90, 80, 220, 160)
+Student_Tree = ui.tree(records_card, COLUMNS, HEADINGS, WIDTHS)
+
+_, set_status = ui.status_bar(root, "Ready")
+photo_refs = {}
+
 
 def load_treeview(filter_text=""):
-    for i in Student_Tree.get_children():
-        Student_Tree.delete(i)
+    global photo_refs
+    for item in Student_Tree.get_children():
+        Student_Tree.delete(item)
+    photo_refs = {}
     workbook = openpyxl.load_workbook(file_path)
     sheet = workbook.active
-    filter_text = filter_text.lower()
+    filter_text = "" if ui.is_placeholder(Search_entry) else str(filter_text).lower().strip()
+    count = 0
     for row in sheet.iter_rows(min_row=2, values_only=True):
         row_data = (row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9], row[11])
         if filter_text:
-            if filter_text not in str(row[0]).lower() and filter_text not in str(row[1]).lower() and filter_text not in str(row[9]).lower():
+            if (filter_text not in str(row[0]).lower()
+                    and filter_text not in str(row[1]).lower()
+                    and filter_text not in str(row[9]).lower()):
                 continue
-        Student_Tree.insert("", tk.END, values=row_data)
+        img_obj = None
+        photo_path = row[10]
+        if photo_path and os.path.exists(str(photo_path)):
+            img = Image.open(str(photo_path))
+            img = img.resize((44, 44))
+            img_obj = ImageTk.PhotoImage(img)
+        item = Student_Tree.insert("", tk.END, values=row_data, image=img_obj)
+        if img_obj:
+            photo_refs[item] = img_obj
+        count += 1
+    set_status(f"Showing {count} record(s)", "info" if filter_text else "ready")
+
 
 def search_tree(event):
     load_treeview(Search_entry.get())
 
+
 Search_entry.bind("<KeyRelease>", search_tree)
 
+
 def clear_form():
-    Number_entry.delete(0, tk.END)
-    Name_entry_1.delete(0, tk.END)
-    Name_entry_2.delete(0, tk.END)
-    Father_entry.delete(0, tk.END)
-    Mother_entry.delete(0, tk.END)
-    Day_entry.delete(0, tk.END)
-    Month_entry.delete(0, tk.END)
-    Year_entry.delete(0, tk.END)
-    Code_entry.delete(0, tk.END)
-    Phone_entry.delete(0, tk.END)
-    Email_entry.delete(0, tk.END)
-    Password_entry.delete(0, tk.END)
+    for entry, text_value in placeholders:
+        ui.fill(entry, text_value)
+    for entry in (Father_entry, Mother_entry, Phone_entry, Password_entry, Studentaddress_entry):
+        ui.fill(entry, "")
     for var in all_var:
         var.set(0)
     Selected_option.set("Male")
-    Box.set("-------------Year Level-------------")
+    Box.set("Select year level")
     Listbox.delete(0, tk.END)
-    File_label.config(text="No file Chosen")
-    Photo_label_preview.config(image="")
-    Studentaddress_entry.delete(0, tk.END)
+    File_label.config(text="No file chosen", fg=ui.MUTED)
+    Photo_label_preview.config(image="", text="No photo")
+    Photo_var.set("")
+    set_status("Form cleared", "ready")
 
-def submit_student():
-    number = Number_entry.get()
-    name = Name_entry_1.get() + " " + Name_entry_2.get()
-    father = Father_entry.get()
-    mother = Mother_entry.get()
-    dob = f"{Day_entry.get()}/{Month_entry.get()}/{Year_entry.get()}"
-    mobile = Code_entry.get() + Phone_entry.get()
-    email = Email_entry.get()
-    password = Password_entry.get()
-    gender = Selected_option.get()
+
+def form_values():
+    first = ui.text(Name_entry_1)
+    last = ui.text(Name_entry_2)
     course = Box.get()
-    if course != "-------------Year Level-------------":
+    if course != "Select year level":
         selected_subjects = ", ".join([Listbox.get(i) for i in Listbox.curselection()])
         course_subject = f"{course}: {selected_subjects}"
     else:
         course_subject = ""
-    photo = Photo_var.get()
-    address = Studentaddress_entry.get()
+    dob_parts = [ui.text(Day_entry), ui.text(Month_entry), ui.text(Year_entry)]
+    return {
+        "number": ui.text(Number_entry),
+        "name": f"{first} {last}".strip(),
+        "father": ui.text(Father_entry),
+        "mother": ui.text(Mother_entry),
+        "dob": "/".join(dob_parts) if all(dob_parts) else "",
+        "mobile": f"{ui.text(Code_entry)}{ui.text(Phone_entry)}",
+        "email": ui.text(Email_entry),
+        "password": ui.text(Password_entry),
+        "gender": Selected_option.get(),
+        "course_subject": course_subject,
+        "photo": Photo_var.get(),
+        "address": ui.text(Studentaddress_entry),
+    }
+
+
+def submit_student():
+    values = form_values()
     workbook = openpyxl.load_workbook(file_path)
     sheet = workbook.active
-    sheet.append([number, name, father, mother, dob, mobile, email, password, gender, course_subject, photo, address])
+    sheet.append([
+        values["number"], values["name"], values["father"], values["mother"],
+        values["dob"], values["mobile"], values["email"], values["password"],
+        values["gender"], values["course_subject"], values["photo"], values["address"],
+    ])
     workbook.save(file_path)
     load_treeview()
     showinfo("Success", "Student Added Successfully!")
     clear_form()
+    set_status(f"Student {values['number']} added", "success")
+
 
 def update_student():
     selected_item = Student_Tree.selection()
     if not selected_item:
         showwarning("Warning", "Please select a student to update")
         return
-    item = Student_Tree.item(selected_item)
-    values = item['values']
-    number = Number_entry.get()
-    name = Name_entry_1.get() + " " + Name_entry_2.get()
-    father = Father_entry.get()
-    mother = Mother_entry.get()
-    dob = f"{Day_entry.get()}/{Month_entry.get()}/{Year_entry.get()}"
-    mobile = Code_entry.get() + Phone_entry.get()
-    email = Email_entry.get()
-    password = Password_entry.get()
-    gender = Selected_option.get()
-    course = Box.get()
-    if course != "-------------Year Level-------------":
-        selected_subjects = ", ".join([Listbox.get(i) for i in Listbox.curselection()])
-        course_subject = f"{course}: {selected_subjects}"
-    else:
-        course_subject = ""
-    photo = Photo_var.get()
-    address = Studentaddress_entry.get()
+    values = Student_Tree.item(selected_item)["values"]
+    data = form_values()
     workbook = openpyxl.load_workbook(file_path)
     sheet = workbook.active
     for row in sheet.iter_rows(min_row=2):
         if str(row[0].value) == str(values[0]):
-            row[0].value = number
-            row[1].value = name
-            row[2].value = father
-            row[3].value = mother
-            row[4].value = dob
-            row[5].value = mobile
-            row[6].value = email
-            row[7].value = password
-            row[8].value = gender
-            row[9].value = course_subject
-            row[10].value = photo
-            row[11].value = address
+            row[0].value = data["number"]
+            row[1].value = data["name"]
+            row[2].value = data["father"]
+            row[3].value = data["mother"]
+            row[4].value = data["dob"]
+            row[5].value = data["mobile"]
+            row[6].value = data["email"]
+            row[7].value = data["password"]
+            row[8].value = data["gender"]
+            row[9].value = data["course_subject"]
+            row[10].value = data["photo"]
+            row[11].value = data["address"]
             break
     workbook.save(file_path)
     load_treeview()
     showinfo("Success", "Student Updated Successfully!")
     clear_form()
+    set_status(f"Student {values[0]} updated", "success")
+
 
 def on_tree_select(event):
     selected_item = Student_Tree.selection()
-
     if not selected_item:
         return
-    item = Student_Tree.item(selected_item)
-    values = item['values']
-    Number_entry.delete(0, tk.END)
-    Number_entry.insert(0, values[0])
-    full_name = values[1].split(" ")
-    Name_entry_1.delete(0, tk.END)
-    Name_entry_1.insert(0, full_name[0])
-    Name_entry_2.delete(0, tk.END)
-
-    if len(full_name) > 1:
-        Name_entry_2.insert(0, " ".join(full_name[1:]))
-    Father_entry.delete(0, tk.END)
-    Father_entry.insert(0, values[2])
-    Mother_entry.delete(0, tk.END)
-    Mother_entry.insert(0, values[3])
-    day, month, year = values[4].split("/")
-    Day_entry.delete(0, tk.END)
-    Day_entry.insert(0, day)
-    Month_entry.delete(0, tk.END)
-    Month_entry.insert(0, month)
-    Year_entry.delete(0, tk.END)
-    Year_entry.insert(0, year)
-    Code_entry.delete(0, tk.END)
-    Phone_entry.delete(0, tk.END)
-
-    if values[5].startswith("+63"):
-        Code_entry.insert(0, "+63")
-        Phone_entry.insert(0, values[5][3:])
+    values = Student_Tree.item(selected_item)["values"]
+    ui.fill(Number_entry, values[0])
+    full_name = str(values[1] or "").split(" ")
+    ui.fill(Name_entry_1, full_name[0] if full_name else "")
+    ui.fill(Name_entry_2, " ".join(full_name[1:]) if len(full_name) > 1 else "")
+    ui.fill(Father_entry, values[2])
+    ui.fill(Mother_entry, values[3])
+    dob = str(values[4] or "")
+    day, month, year = (dob.split("/") + ["", "", ""])[:3]
+    ui.fill(Day_entry, day)
+    ui.fill(Month_entry, month)
+    ui.fill(Year_entry, year)
+    mobile = str(values[5] or "")
+    if mobile.startswith("+63"):
+        ui.fill(Code_entry, "+63")
+        ui.fill(Phone_entry, mobile[3:])
     else:
-        Phone_entry.insert(0, values[5])
-    Email_entry.delete(0, tk.END)
-    Email_entry.insert(0, values[6])
-    Password_entry.delete(0, tk.END)
-    Password_entry.insert(0, values[7])
-    Selected_option.set(values[8])
-    
+        ui.fill(Code_entry, "")
+        ui.fill(Phone_entry, mobile)
+    ui.fill(Email_entry, values[6])
+    ui.fill(Password_entry, values[7])
+    Selected_option.set(values[8] or "Male")
+
+    course_subject = str(values[9] or "")
     for var, course_name in zip(all_var, all_course):
-        if values[9].startswith(course_name):
-            var.set(1)
-        else:
-            var.set(0)
+        var.set(1 if course_subject.startswith(course_name) else 0)
     update_combobox()
-    if ":" in values[9]:
-        course_part, subjects_part = values[9].split(":")
+    if ":" in course_subject:
+        course_part, subjects_part = course_subject.split(":", 1)
         Box.set(course_part.strip())
         show_subjects(None)
         Listbox.selection_clear(0, tk.END)
@@ -483,27 +601,34 @@ def on_tree_select(event):
             if Listbox.get(i) in subjects:
                 Listbox.selection_set(i)
     else:
-        Box.set("-------------Year Level-------------")
+        Box.set("Select year level")
         Listbox.delete(0, tk.END)
-    Photo_var.set(values[10])
-    Studentaddress_entry.delete(0, tk.END)
-    Studentaddress_entry.insert(0, values[11])
+    Photo_var.set(values[10] or "")
+    ui.fill(Studentaddress_entry, values[11])
     if Photo_var.get() and os.path.exists(Photo_var.get()):
         img = Image.open(Photo_var.get())
-        img = img.resize((100,100))
-        Photo_img = ImageTk.PhotoImage(img)
-        Photo_label_preview.image = Photo_img
-        Photo_label_preview.config(image=Photo_img)
+        img = img.resize((72, 72))
+        photo_img = ImageTk.PhotoImage(img)
+        Photo_label_preview.image = photo_img
+        Photo_label_preview.config(image=photo_img, text="")
     else:
-        Photo_label_preview.config(image="")
+        Photo_label_preview.config(image="", text="No photo")
+    set_status(f"Loaded {values[0]} into the form", "info")
+
 
 Student_Tree.bind("<<TreeviewSelect>>", on_tree_select)
 
-Button_frame = tk.Frame(scrollbar_frame)
-Button_frame.pack(pady=5)
-tk.Button(Button_frame, text="Submit", command=submit_student, width=15).pack(side="left", padx=5)
-tk.Button(Button_frame, text="Update", command=update_student, width=15).pack(side="left", padx=5)
-tk.Button(Button_frame, text="Clear", command=clear_form, width=15).pack(side="left", padx=5)
+ui.add(
+    action_row,
+    ui.button(action_row, "Submit", submit_student, variant="primary", tip="Save this student to the workbook"),
+)
+ui.add(
+    action_row,
+    ui.button(action_row, "Update", update_student, variant="secondary", tip="Update the selected record"),
+)
+ui.add(
+    action_row,
+    ui.button(action_row, "Clear", clear_form, variant="ghost", tip="Reset the form to its defaults"),
+)
 
-load_treeview()
 root.mainloop()
